@@ -4,11 +4,14 @@ page_title: "turso_locations Data Source - turso"
 subcategory: ""
 description: |-
   Lists the locations Turso offers.
+  Needs an organization-level API token: Turso refuses this list to tokens scoped to a group. With a group token, write the location code (aws-eu-central-1) in the configuration instead.
 ---
 
 # turso_locations (Data Source)
 
 Lists the locations Turso offers.
+
+Needs an organization-level API token: Turso refuses this list to tokens scoped to a group. With a group token, write the location code (`aws-eu-central-1`) in the configuration instead.
 
 ## Example Usage
 

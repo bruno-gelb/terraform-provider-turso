@@ -103,7 +103,7 @@ func TestUnitDatabaseConfigurationResource(t *testing.T) {
 			// The configuration resource leaves the state; the database stays.
 			{
 				Config:      fakeProviderConfig(server),
-				ExpectError: regexp.MustCompile(`(?s)delete protection.*delete_protection = false`),
+				ExpectError: regexp.MustCompile(`(?s)is\s+delete-protected.*delete_protection\s+=\s+false`),
 			},
 			// Bring the configuration back with protection off, so the test can
 			// clean up. It's a create now: the failed destroy dropped it.
@@ -143,6 +143,27 @@ resource "turso_database" "test" {
 			{
 				PreConfig: func() { server.SetDeleteProtection("app", false) },
 				Config:    databaseOnly,
+			},
+		},
+	})
+}
+
+// A database that never had a size limit keeps 0 in the state. Changing any
+// other setting must not send that 0 back: Turso refuses it ("size limit
+// must be positive"). Found by the acceptance tests on 2026-12-10.
+func TestUnitDatabaseConfigurationNoSizeLimitUpdate(t *testing.T) {
+	server := tursotest.NewServer(t)
+
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: protoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config:            configurationConfig(server, ""),
+				ConfigStateChecks: expectSettings(false, false, false, 0),
+			},
+			{
+				Config:            configurationConfig(server, `block_writes = true`),
+				ConfigStateChecks: expectSettings(false, false, true, 0),
 			},
 		},
 	})

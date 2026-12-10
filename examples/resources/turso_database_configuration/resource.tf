@@ -10,8 +10,8 @@ resource "turso_database_configuration" "app" {
   # resource leaves it on.
   delete_protection = true
 
-  # 1 GiB, in bytes.
-  size_limit = 1073741824
+  # No size_limit: Turso refuses one on new databases. It's only for older
+  # databases that already have a limit.
 
   # Apply the settings again if the database is ever replaced.
   lifecycle {

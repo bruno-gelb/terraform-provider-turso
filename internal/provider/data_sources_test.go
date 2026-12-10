@@ -4,6 +4,7 @@
 package provider
 
 import (
+	"fmt"
 	"regexp"
 	"testing"
 
@@ -76,6 +77,30 @@ func TestUnitDataSourceMissing(t *testing.T) {
 			{
 				Config:      fakeProviderConfig(server) + `data "turso_database" "x" { name = "nope" }`,
 				ExpectError: regexp.MustCompile(`could not find database`),
+			},
+		},
+	})
+}
+
+// A group-scoped token can't list locations: the error says why and what to
+// do instead, rather than a bare 403.
+func TestUnitLocationsWithGroupToken(t *testing.T) {
+	server := tursotest.NewServer(t)
+
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: protoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: fmt.Sprintf(`
+provider "turso" {
+  api_url      = %q
+  api_token    = %q
+  organization = %q
+}
+
+data "turso_locations" "all" {}
+`, server.URL, tursotest.GroupToken, tursotest.Organization),
+				ExpectError: regexp.MustCompile(`(?s)403\s+Forbidden.*scoped\s+to\s+a\s+group`),
 			},
 		},
 	})

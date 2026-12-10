@@ -39,7 +39,9 @@ func (d *locationsDataSource) Metadata(_ context.Context, req datasource.Metadat
 
 func (d *locationsDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Lists the locations Turso offers.",
+		MarkdownDescription: "Lists the locations Turso offers.\n\n" +
+			"Needs an organization-level API token: Turso refuses this list to tokens scoped to a group. " +
+			"With a group token, write the location code (`aws-eu-central-1`) in the configuration instead.",
 		Attributes: map[string]schema.Attribute{
 			"locations": schema.MapAttribute{
 				MarkdownDescription: "A map from location code (`aws-eu-central-1`) to its name " +
@@ -58,7 +60,15 @@ func (d *locationsDataSource) Configure(_ context.Context, req datasource.Config
 func (d *locationsDataSource) Read(ctx context.Context, _ datasource.ReadRequest, resp *datasource.ReadResponse) {
 	locations, err := d.client.ListLocations(ctx)
 	if err != nil {
-		resp.Diagnostics.AddError("Can't list the locations", err.Error())
+		detail := err.Error()
+		if turso.IsForbidden(err) {
+			// Seen with real group-scoped tokens: the list of locations is an
+			// organization-level resource.
+			detail += "\n\nTurso lists locations only to organization-level API tokens, and this token " +
+				"seems to be scoped to a group. Use an organization token, or write the location code " +
+				"(like aws-eu-central-1) in the configuration instead of reading it from turso_locations."
+		}
+		resp.Diagnostics.AddError("Can't list the locations", detail)
 		return
 	}
 

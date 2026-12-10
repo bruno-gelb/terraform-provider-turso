@@ -20,8 +20,13 @@ import (
 )
 
 // The credentials the fake accepts. Anything else gets a 401 or a 404.
+//
+// GroupToken acts like a token scoped to a group: it works for databases,
+// but Turso refuses it on organization-level endpoints such as
+// GET /v1/locations (checked against the real API on 2026-12-10).
 const (
 	Token        = "test-platform-token"
+	GroupToken   = "test-group-token"
 	Organization = "test-org"
 )
 
@@ -84,7 +89,7 @@ func NewServer(t interface {
 
 	mux := http.NewServeMux()
 	org := "/v1/organizations/{org}"
-	mux.HandleFunc("GET /v1/locations", s.listLocations)
+	mux.HandleFunc("GET /v1/locations", orgLevel(s.listLocations))
 	mux.HandleFunc("GET "+org+"/groups", s.inOrg(s.listGroups))
 	mux.HandleFunc("GET "+org+"/groups/{group}", s.inOrg(s.getGroup))
 	mux.HandleFunc("GET "+org+"/databases", s.inOrg(s.listDatabases))
@@ -148,12 +153,25 @@ func (s *Server) newID() string {
 
 func (s *Server) authenticated(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("Authorization") != "Bearer "+Token {
+		switch r.Header.Get("Authorization") {
+		case "Bearer " + Token, "Bearer " + GroupToken:
+			next.ServeHTTP(w, r)
+		default:
 			writeError(w, http.StatusUnauthorized, "invalid token")
+		}
+	})
+}
+
+// orgLevel marks an endpoint that a group-scoped token may not use. The
+// error text is the real API's.
+func orgLevel(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") == "Bearer "+GroupToken {
+			writeError(w, http.StatusForbidden, "group-scoped token cannot access org-level resources")
 			return
 		}
-		next.ServeHTTP(w, r)
-	})
+		next(w, r)
+	}
 }
 
 func (s *Server) inOrg(next http.HandlerFunc) http.HandlerFunc {
@@ -265,7 +283,8 @@ func (s *Server) getDatabase(w http.ResponseWriter, _ *http.Request, db *databas
 
 func (s *Server) deleteDatabase(w http.ResponseWriter, _ *http.Request, db *database) {
 	if db.DeleteProtection {
-		writeError(w, http.StatusBadRequest, "database "+db.Name+" has delete protection enabled")
+		// Status and text as the real API answers (checked 2026-12-10).
+		writeError(w, http.StatusForbidden, "database "+db.Name+" is delete-protected and cannot be deleted")
 		return
 	}
 	delete(s.databases, db.Name)
@@ -297,9 +316,18 @@ func (s *Server) patchConfiguration(w http.ResponseWriter, r *http.Request, db *
 		writeError(w, http.StatusBadRequest, "invalid JSON body")
 		return
 	}
+	// The fake accepts size_limit, like older Turso databases do. Databases
+	// made on Turso's current platform refuse it with a 400 ("size_limit is
+	// not supported for db-api controlled databases"; seen 2026-12-10).
 	if in.SizeLimit != nil {
-		if _, err := strconv.ParseInt(*in.SizeLimit, 10, 64); err != nil {
+		limit, err := strconv.ParseInt(*in.SizeLimit, 10, 64)
+		if err != nil {
 			writeError(w, http.StatusBadRequest, "invalid size_limit")
+			return
+		}
+		if limit <= 0 {
+			// The real API's answer to "0".
+			writeError(w, http.StatusBadRequest, "size limit must be positive")
 			return
 		}
 		db.sizeLimit = *in.SizeLimit

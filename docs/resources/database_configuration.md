@@ -34,8 +34,8 @@ resource "turso_database_configuration" "app" {
   # resource leaves it on.
   delete_protection = true
 
-  # 1 GiB, in bytes.
-  size_limit = 1073741824
+  # No size_limit: Turso refuses one on new databases. It's only for older
+  # databases that already have a limit.
 
   # Apply the settings again if the database is ever replaced.
   lifecycle {
@@ -57,6 +57,8 @@ resource "turso_database_configuration" "app" {
 - `block_writes` (Boolean) Refuse every write to the database. Defaults to `false`.
 - `delete_protection` (Boolean) Refuse to delete the database, from Terraform or anywhere else. Defaults to `false`.
 - `size_limit` (Number) The maximum size of the database, in bytes. When left out, the current limit stays as it is (`0` in the state means no limit).
+
+Only older databases have a size limit: Turso refuses to set one on databases made on its current platform ("size_limit is not supported for db-api controlled databases"). Leave it out for those; the state shows `0`.
 
 ### Read-Only
 

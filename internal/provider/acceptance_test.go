@@ -14,7 +14,9 @@ package provider
 //	go test ./internal/provider -v -sweep=all
 //
 // TURSO_ACC_GROUP names the group to create databases in (default
-// "default").
+// "default"). The token may be scoped to that group: TestAccLocations, the
+// one test that needs an organization-level token, then checks the error
+// that explains it instead.
 
 import (
 	"context"
@@ -120,8 +122,8 @@ func accCheckDestroyed(name string) resource.TestCheckFunc {
 	}
 }
 
-// accConfig is the whole lifecycle in one configuration: a database, its
-// settings, a token, and the data sources.
+// accConfig is a database, its settings, and the data sources that read
+// them.
 func accConfig(name, settings string) string {
 	return fmt.Sprintf(`
 resource "turso_database" "test" {
@@ -142,8 +144,6 @@ data "turso_database" "test" {
 data "turso_group" "test" {
   name = %[2]q
 }
-
-data "turso_locations" "all" {}
 `, name, accGroup(), settings)
 }
 
@@ -162,6 +162,10 @@ func TestAccDatabase(t *testing.T) {
 						knownvalue.StringRegexp(regexp.MustCompile(`^`+name+`-`))),
 					statecheck.ExpectKnownValue("turso_database_configuration.test", tfjsonpath.New("delete_protection"),
 						knownvalue.Bool(false)),
+					// A new database has no size limit: Turso reports "", the
+					// state shows 0.
+					statecheck.ExpectKnownValue("turso_database_configuration.test", tfjsonpath.New("size_limit"),
+						knownvalue.Int64Exact(0)),
 					statecheck.ExpectKnownValue("data.turso_database.test", tfjsonpath.New("group"),
 						knownvalue.StringExact(accGroup())),
 				},
@@ -172,18 +176,22 @@ func TestAccDatabase(t *testing.T) {
 				ImportStateId:     name,
 				ImportStateVerify: true,
 			},
+			// size_limit isn't set here: Turso refuses it on new databases
+			// ("not supported for db-api controlled databases").
 			{
 				Config: accConfig(name, `
   delete_protection = true
-  block_writes      = true
-  size_limit        = 104857600`),
+  block_reads       = true
+  block_writes      = true`),
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("turso_database_configuration.test", tfjsonpath.New("delete_protection"),
 						knownvalue.Bool(true)),
+					statecheck.ExpectKnownValue("turso_database_configuration.test", tfjsonpath.New("block_reads"),
+						knownvalue.Bool(true)),
 					statecheck.ExpectKnownValue("turso_database_configuration.test", tfjsonpath.New("block_writes"),
 						knownvalue.Bool(true)),
-					statecheck.ExpectKnownValue("turso_database_configuration.test", tfjsonpath.New("size_limit"),
-						knownvalue.Int64Exact(104857600)),
+					statecheck.ExpectKnownValue("data.turso_database.test", tfjsonpath.New("delete_protection"),
+						knownvalue.Bool(true)),
 				},
 			},
 			{
@@ -192,6 +200,18 @@ func TestAccDatabase(t *testing.T) {
 				ImportStateId:                        name,
 				ImportStateVerify:                    true,
 				ImportStateVerifyIdentifierAttribute: "database",
+			},
+			// Protection really works: with the database and its settings
+			// left out of the configuration, Terraform tries to delete it and
+			// Turso refuses (403, "is delete-protected"). The settings
+			// resource leaves the state; the database stays.
+			{
+				Config: fmt.Sprintf(`
+data "turso_group" "test" {
+  name = %q
+}
+`, accGroup()),
+				ExpectError: regexp.MustCompile(`(?s)is\s+delete-protected.*delete_protection\s+=\s+false`),
 			},
 			// Turn protection off at the end, so destroy can delete it.
 			{
@@ -239,5 +259,42 @@ resource "echo" "test" {}
 				},
 			},
 		},
+	})
+}
+
+// TestAccLocations reads the locations, which needs an organization-level
+// token. With a group-scoped one it checks the explanation instead.
+func TestAccLocations(t *testing.T) {
+	// resource.Test skips without TF_ACC=1, but this test calls the API
+	// itself first, so it has to skip on its own.
+	if os.Getenv(resource.EnvTfAcc) == "" {
+		t.Skipf("acceptance test: set %s=1 to run it", resource.EnvTfAcc)
+	}
+	accPreCheck(t)
+	client, err := accClient()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = client.ListLocations(context.Background())
+	if turso.IsForbidden(err) {
+		resource.Test(t, resource.TestCase{
+			ProtoV6ProviderFactories: protoV6ProviderFactories,
+			Steps: []resource.TestStep{{
+				Config:      `data "turso_locations" "all" {}`,
+				ExpectError: regexp.MustCompile(`(?s)403\s+Forbidden.*scoped\s+to\s+a\s+group`),
+			}},
+		})
+		return
+	}
+
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: protoV6ProviderFactories,
+		Steps: []resource.TestStep{{
+			Config: `data "turso_locations" "all" {}`,
+			ConfigStateChecks: []statecheck.StateCheck{
+				statecheck.ExpectKnownValue("data.turso_locations.all", tfjsonpath.New("locations").AtMapKey("aws-eu-central-1"),
+					knownvalue.NotNull()),
+			},
+		}},
 	})
 }

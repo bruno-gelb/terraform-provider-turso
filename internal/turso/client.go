@@ -122,6 +122,15 @@ func IsNotFound(err error) bool {
 	return errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound
 }
 
+// IsForbidden reports whether err is a 403 from the API: the token isn't
+// allowed to do this. Turso answers 403 when a group-scoped token calls an
+// organization-level endpoint, and when deleting a delete-protected
+// database.
+func IsForbidden(err error) bool {
+	var apiErr *APIError
+	return errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusForbidden
+}
+
 // orgPath builds a path under /v1/organizations/{organization}/, escaping
 // every segment, so a name can never smuggle in a "/" or "?".
 func (c *Client) orgPath(segments ...string) string {

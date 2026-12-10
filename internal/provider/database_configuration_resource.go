@@ -99,7 +99,10 @@ func (r *databaseConfigurationResource) Schema(_ context.Context, _ resource.Sch
 			},
 			"size_limit": schema.Int64Attribute{
 				MarkdownDescription: "The maximum size of the database, in bytes. When left out, the current " +
-					"limit stays as it is (`0` in the state means no limit).",
+					"limit stays as it is (`0` in the state means no limit).\n\n" +
+					"Only older databases have a size limit: Turso refuses to set one on databases made on its " +
+					"current platform (\"size_limit is not supported for db-api controlled databases\"). Leave it " +
+					"out for those; the state shows `0`.",
 				Optional:      true,
 				Computed:      true,
 				PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
@@ -149,9 +152,12 @@ func (r *databaseConfigurationResource) apply(ctx context.Context, plan database
 		BlockReads:       plan.BlockReads.ValueBoolPointer(),
 		BlockWrites:      plan.BlockWrites.ValueBoolPointer(),
 	}
-	// size_limit is only sent when it's set: unknown means "left out of the
-	// configuration, keep whatever Turso has".
-	if !plan.SizeLimit.IsNull() && !plan.SizeLimit.IsUnknown() {
+	// size_limit is only sent when it's a real limit. Unknown means "left out
+	// of the configuration, keep whatever Turso has". 0 is what the state
+	// holds for "no limit" (it comes back from the state on every update);
+	// Turso refuses to set 0 ("size limit must be positive"), and new
+	// databases refuse any size_limit at all.
+	if !plan.SizeLimit.IsUnknown() && plan.SizeLimit.ValueInt64() > 0 {
 		limit := strconv.FormatInt(plan.SizeLimit.ValueInt64(), 10)
 		update.SizeLimit = &limit
 	}
