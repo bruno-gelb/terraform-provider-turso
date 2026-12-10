@@ -40,8 +40,10 @@ type Server struct {
 	groups    map[string]group
 	databases map[string]*database
 	nextID    int
-	// TokensMinted counts database tokens minted, per database.
-	tokensMinted map[string]int
+	// tokensMinted and groupTokensMinted count the tokens minted, per
+	// database and per group.
+	tokensMinted      map[string]int
+	groupTokensMinted map[string]int
 }
 
 type group struct {
@@ -81,9 +83,10 @@ func NewServer(t interface {
 	t.Helper()
 
 	s := &Server{
-		groups:       map[string]group{},
-		databases:    map[string]*database{},
-		tokensMinted: map[string]int{},
+		groups:            map[string]group{},
+		databases:         map[string]*database{},
+		tokensMinted:      map[string]int{},
+		groupTokensMinted: map[string]int{},
 	}
 	s.AddGroup("default", "aws-eu-central-1")
 
@@ -92,6 +95,7 @@ func NewServer(t interface {
 	mux.HandleFunc("GET /v1/locations", orgLevel(s.listLocations))
 	mux.HandleFunc("GET "+org+"/groups", s.inOrg(s.listGroups))
 	mux.HandleFunc("GET "+org+"/groups/{group}", s.inOrg(s.getGroup))
+	mux.HandleFunc("POST "+org+"/groups/{group}/auth/tokens", s.inOrg(s.createGroupToken))
 	mux.HandleFunc("GET "+org+"/databases", s.inOrg(s.listDatabases))
 	mux.HandleFunc("POST "+org+"/databases", s.inOrg(s.createDatabase))
 	mux.HandleFunc("GET "+org+"/databases/{db}", s.inOrg(s.withDatabase(s.getDatabase)))
@@ -141,6 +145,13 @@ func (s *Server) TokensMinted(name string) int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.tokensMinted[name]
+}
+
+// GroupTokensMinted returns how many tokens were minted for a group.
+func (s *Server) GroupTokensMinted(name string) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.groupTokensMinted[name]
 }
 
 // newID makes a UUID-shaped ID. The caller holds s.mu.
@@ -345,21 +356,56 @@ func (s *Server) patchConfiguration(w http.ResponseWriter, r *http.Request, db *
 }
 
 func (s *Server) createToken(w http.ResponseWriter, r *http.Request, db *database) {
-	authorization := r.URL.Query().Get("authorization")
+	authorization, expiration, ok := tokenOptions(w, r)
+	if !ok {
+		return
+	}
+	s.tokensMinted[db.Name]++
+	writeToken(w, "fake-jwt", db.Name, authorization, expiration, s.tokensMinted[db.Name])
+}
+
+func (s *Server) createGroupToken(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	name := r.PathValue("group")
+	if _, ok := s.groups[name]; !ok {
+		// The real API's answer, as its spec gives it.
+		writeError(w, http.StatusNotFound, "group not found")
+		return
+	}
+	authorization, expiration, ok := tokenOptions(w, r)
+	if !ok {
+		return
+	}
+	s.groupTokensMinted[name]++
+	writeToken(w, "fake-group-jwt", name, authorization, expiration, s.groupTokensMinted[name])
+}
+
+// tokenOptions reads the query parameters both token endpoints take, with
+// the API's defaults. It answers 400 itself and returns ok = false when they
+// are invalid.
+func tokenOptions(w http.ResponseWriter, r *http.Request) (authorization, expiration string, ok bool) {
+	authorization = r.URL.Query().Get("authorization")
 	if authorization == "" {
 		authorization = "full-access"
 	}
 	if authorization != "full-access" && authorization != "read-only" {
 		writeError(w, http.StatusBadRequest, "invalid authorization")
-		return
+		return "", "", false
 	}
-	expiration := r.URL.Query().Get("expiration")
+	expiration = r.URL.Query().Get("expiration")
 	if expiration == "" {
 		expiration = "never"
 	}
-	s.tokensMinted[db.Name]++
+	return authorization, expiration, true
+}
+
+// writeToken answers with a fake token that is readable on purpose,
+// "<prefix>.<name>.<authorization>.<expiration>.<count>", so tests can check
+// what the provider asked for.
+func writeToken(w http.ResponseWriter, prefix, name, authorization, expiration string, count int) {
 	writeJSON(w, map[string]string{
-		"jwt": fmt.Sprintf("fake-jwt.%s.%s.%s.%d", db.Name, authorization, expiration, s.tokensMinted[db.Name]),
+		"jwt": fmt.Sprintf("%s.%s.%s.%s.%d", prefix, name, authorization, expiration, count),
 	})
 }
 

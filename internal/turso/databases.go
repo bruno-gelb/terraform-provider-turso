@@ -6,7 +6,6 @@ package turso
 import (
 	"context"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 )
@@ -114,43 +113,4 @@ func (c *Client) UpdateDatabaseConfiguration(ctx context.Context, name string, u
 		return nil, err
 	}
 	return &resp, nil
-}
-
-// Token authorization levels, as the API spells them.
-const (
-	AuthorizationFullAccess = "full-access"
-	AuthorizationReadOnly   = "read-only"
-)
-
-// CreateDatabaseTokenInput describes the token to mint.
-type CreateDatabaseTokenInput struct {
-	// Expiration is how long the token lives, like "2w1d30m". Empty means
-	// the API default, "never".
-	Expiration string
-	// Authorization is AuthorizationFullAccess or AuthorizationReadOnly.
-	// Empty means the API default, full access.
-	Authorization string
-}
-
-// CreateDatabaseToken mints a token (a JWT) for connecting to one database.
-//
-// Turso keeps no list of minted tokens and can't revoke one alone: a token is
-// valid until it expires, or until every token of the database is
-// invalidated at once (`turso db tokens invalidate`).
-func (c *Client) CreateDatabaseToken(ctx context.Context, database string, in CreateDatabaseTokenInput) (string, error) {
-	query := url.Values{}
-	if in.Expiration != "" {
-		query.Set("expiration", in.Expiration)
-	}
-	if in.Authorization != "" {
-		query.Set("authorization", in.Authorization)
-	}
-
-	var resp struct {
-		JWT string `json:"jwt"`
-	}
-	if err := c.do(ctx, http.MethodPost, c.orgPath("databases", database, "auth", "tokens"), query, nil, &resp); err != nil {
-		return "", err
-	}
-	return resp.JWT, nil
 }

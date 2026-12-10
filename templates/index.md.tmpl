@@ -13,6 +13,7 @@ Manages [Turso Cloud](https://turso.tech) databases (hosted SQLite / libSQL) thr
 - `turso_database_configuration`: delete protection, blocked reads and writes, size limit;
 - `turso_database_token` (ephemeral): a database token that is never written to the state or the plan, made to go
   straight into a write-only attribute such as `secret_string_wo` of `aws_secretsmanager_secret_version`;
+- `turso_group_token` (ephemeral): the same for one token that works for every database in a group;
 - data sources for a database, a group and the list of locations.
 
 Groups aren't managed yet: create them in the Turso dashboard or with `turso group create`.
@@ -23,8 +24,8 @@ Groups aren't managed yet: create them in the Turso dashboard or with `turso gro
   or later supports both. Everything else works on any Terraform with protocol 6 (1.0 and later).
 - A Turso platform API token. Give it no more than it needs: Turso can scope a token to one organization, or to one
   group with a list of scopes (see [Create API token](https://docs.turso.tech/api-reference/tokens/create)). This
-  provider needs `read`, `db:create`, `db:delete`, `db:configure` and `db:mint-token`. Unrestricted tokens, which
-  reach every organization you belong to, are deprecated by Turso.
+  provider needs `read`, `db:create`, `db:delete`, `db:configure` and `db:mint-token`, plus `group:mint-token` for
+  `turso_group_token`. Unrestricted tokens, which reach every organization you belong to, are deprecated by Turso.
 
 ## Authentication
 

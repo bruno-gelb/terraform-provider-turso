@@ -152,7 +152,7 @@ func TestCreateDatabaseToken(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	token, err := c.CreateDatabaseToken(ctx, "app", turso.CreateDatabaseTokenInput{
+	token, err := c.CreateDatabaseToken(ctx, "app", turso.TokenInput{
 		Expiration:    "1d",
 		Authorization: turso.AuthorizationReadOnly,
 	})
@@ -163,8 +163,30 @@ func TestCreateDatabaseToken(t *testing.T) {
 		t.Errorf("token = %q, want %q", token, want)
 	}
 
-	if _, err := c.CreateDatabaseToken(ctx, "missing", turso.CreateDatabaseTokenInput{}); !turso.IsNotFound(err) {
+	if _, err := c.CreateDatabaseToken(ctx, "missing", turso.TokenInput{}); !turso.IsNotFound(err) {
 		t.Errorf("token for a missing database: got %v, want not found", err)
+	}
+}
+
+func TestCreateGroupToken(t *testing.T) {
+	ctx := context.Background()
+	server := tursotest.NewServer(t)
+	c := newClient(t, server)
+
+	// No options: the API defaults, full access and no expiration.
+	token, err := c.CreateGroupToken(ctx, "default", turso.TokenInput{})
+	if err != nil {
+		t.Fatalf("CreateGroupToken: %v", err)
+	}
+	if want := "fake-group-jwt.default.full-access.never.1"; token != want {
+		t.Errorf("token = %q, want %q", token, want)
+	}
+	if got := server.GroupTokensMinted("default"); got != 1 {
+		t.Errorf("GroupTokensMinted = %d, want 1", got)
+	}
+
+	if _, err := c.CreateGroupToken(ctx, "missing", turso.TokenInput{}); !turso.IsNotFound(err) {
+		t.Errorf("token for a missing group: got %v, want not found", err)
 	}
 }
 
@@ -266,7 +288,7 @@ func TestRetries(t *testing.T) {
 
 	t.Run("POST retries a 429", func(t *testing.T) {
 		srv, calls := flakyServer(t, http.StatusTooManyRequests, 1)
-		if _, err := clientFor(t, srv.URL).CreateDatabaseToken(ctx, "app", turso.CreateDatabaseTokenInput{}); err != nil {
+		if _, err := clientFor(t, srv.URL).CreateDatabaseToken(ctx, "app", turso.TokenInput{}); err != nil {
 			t.Fatalf("got %v, want success after a retry", err)
 		}
 		if calls.Load() != 2 {

@@ -169,6 +169,7 @@ func (p *TursoProvider) Resources(_ context.Context) []func() resource.Resource 
 func (p *TursoProvider) EphemeralResources(_ context.Context) []func() ephemeral.EphemeralResource {
 	return []func() ephemeral.EphemeralResource{
 		NewDatabaseTokenEphemeralResource,
+		NewGroupTokenEphemeralResource,
 	}
 }
 

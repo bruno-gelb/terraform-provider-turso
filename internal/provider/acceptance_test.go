@@ -262,6 +262,40 @@ resource "echo" "test" {}
 	})
 }
 
+// TestAccGroupToken mints a token for the group the tests use. It creates
+// nothing, so there is nothing to destroy.
+func TestAccGroupToken(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() { accPreCheck(t) },
+		TerraformVersionChecks: []tfversion.TerraformVersionCheck{
+			tfversion.SkipBelow(tfversion.Version1_10_0),
+		},
+		ProtoV6ProviderFactories: protoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: fmt.Sprintf(`
+ephemeral "turso_group_token" "test" {
+  group         = %q
+  authorization = "read-only"
+  expiration    = "1h"
+}
+
+provider "echo" {
+  data = ephemeral.turso_group_token.test.token
+}
+
+resource "echo" "test" {}
+`, accGroup()),
+				ConfigStateChecks: []statecheck.StateCheck{
+					// A JWT: three base64url parts joined by dots.
+					statecheck.ExpectKnownValue("echo.test", tfjsonpath.New("data"),
+						knownvalue.StringRegexp(regexp.MustCompile(`^[\w-]+\.[\w-]+\.[\w-]+$`))),
+				},
+			},
+		},
+	})
+}
+
 // TestAccLocations reads the locations, which needs an organization-level
 // token. With a group-scoped one it checks the explanation instead.
 func TestAccLocations(t *testing.T) {
