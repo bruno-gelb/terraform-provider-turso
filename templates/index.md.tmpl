@@ -1,0 +1,42 @@
+---
+page_title: "Provider: Turso"
+description: |-
+  Manages Turso Cloud databases, and mints database tokens that never land in the Terraform state.
+---
+
+# Turso Provider
+
+Manages [Turso Cloud](https://turso.tech) databases (hosted SQLite / libSQL) through Turso's
+[Platform API](https://docs.turso.tech/api-reference):
+
+- `turso_database`: create, import and delete databases;
+- `turso_database_configuration`: delete protection, blocked reads and writes, size limit;
+- `turso_database_token` (ephemeral): a database token that is never written to the state or the plan, made to go
+  straight into a write-only attribute such as `secret_string_wo` of `aws_secretsmanager_secret_version`;
+- data sources for a database, a group and the list of locations.
+
+Groups aren't managed yet: create them in the Turso dashboard or with `turso group create`.
+
+## Requirements
+
+- Terraform 1.10 or later for the ephemeral token, 1.11 or later to pass it to a write-only attribute. OpenTofu 1.11
+  or later supports both. Everything else works on any Terraform with protocol 6 (1.0 and later).
+- A Turso platform API token. Give it no more than it needs: Turso can scope a token to one organization, or to one
+  group with a list of scopes (see [Create API token](https://docs.turso.tech/api-reference/tokens/create)). This
+  provider needs `read`, `db:create`, `db:delete`, `db:configure` and `db:mint-token`. Unrestricted tokens, which
+  reach every organization you belong to, are deprecated by Turso.
+
+## Authentication
+
+The provider reads the token from `TURSO_API_TOKEN` (the variable the `turso` CLI uses too) and the organization from
+`TURSO_ORGANIZATION`. Both can be set in the provider block instead; the token shouldn't be: keep it in an
+environment variable or a secret store, not in the configuration.
+
+## Example
+
+{{ tffile "examples/provider/provider.tf" }}
+
+See the [AWS Secrets Manager guide](guides/aws-secrets-manager) for storing a database token without it touching the
+state.
+
+{{ .SchemaMarkdown | trimspace }}

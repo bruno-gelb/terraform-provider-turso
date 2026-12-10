@@ -1,0 +1,9 @@
+## 0.1.0 (Unreleased)
+
+FEATURES:
+
+* **New resource:** `turso_database`: create, read, import and delete databases.
+* **New resource:** `turso_database_configuration`: delete protection, blocked reads and writes, size limit.
+* **New ephemeral resource:** `turso_database_token`: mints a database token that is never written to the state or
+  the plan, for write-only attributes such as `secret_string_wo` of `aws_secretsmanager_secret_version`.
+* **New data sources:** `turso_database`, `turso_group`, `turso_locations`.
