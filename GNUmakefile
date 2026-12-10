@@ -10,15 +10,29 @@ build:
 install: build
 	go install -v ./...
 
+# The same checks CI runs on every push and pull request (see CONTRIBUTING.md).
+check: vet lint fmt-check test
+
+# Type check: compiles every package, tests included, and runs go vet's
+# checks on top. Go's counterpart of ty / mypy.
+vet:
+	go vet ./...
+
+# Go's counterpart of ruff check. The linters are listed in .golangci.yml.
 lint:
 	golangci-lint run
+
+# Fails when a file isn't formatted (gofmt, goimports). Like ruff format --check.
+fmt-check:
+	golangci-lint fmt --diff
 
 # Formats the examples and regenerates docs/ from the schemas, examples/ and templates/.
 generate:
 	cd tools; go generate ./...
 
+# Formats the code in place. Like ruff format.
 fmt:
-	gofmt -s -w -e .
+	golangci-lint fmt
 
 # Unit tests: the client against a fake API, and the provider through real
 # Terraform commands against the same fake. Needs terraform on PATH.
@@ -38,4 +52,4 @@ sweep:
 fake-api:
 	go run ./internal/faketurso
 
-.PHONY: fmt lint test testacc sweep build install generate fake-api
+.PHONY: check vet fmt fmt-check lint test testacc sweep build install generate fake-api

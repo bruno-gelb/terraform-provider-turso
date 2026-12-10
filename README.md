@@ -72,10 +72,13 @@ You need [Go](https://go.dev/doc/install) (the version in `go.mod` or later) and
 [Terraform](https://developer.hashicorp.com/terraform/install) on your `PATH`.
 
 ```bash
-make test      # unit tests: no Turso account needed
+make check     # everything CI checks: go vet, golangci-lint, formatting, unit tests
+make test      # unit tests only: no Turso account needed
+make fmt       # format the code
 make generate  # regenerate docs/ after changing a schema, an example or a template
-make lint      # golangci-lint
 ```
+
+Branches, commit messages and the checks a pull request must pass: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ### Reading the code
 

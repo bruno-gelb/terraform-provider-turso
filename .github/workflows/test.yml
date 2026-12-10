@@ -1,15 +1,16 @@
-# Builds, lints and runs the unit tests on every push and pull request.
-# The unit tests drive real Terraform against a fake Turso API, so they need
-# no secrets. Acceptance tests against real Turso are in acceptance.yml.
+# Type-checks, lints, checks formatting and runs the unit tests on every
+# push and pull request: `make check` runs the same locally. The unit tests
+# drive real Terraform against a fake Turso API, so they need no secrets.
+# Acceptance tests against real Turso are in acceptance.yml.
+#
+# These jobs are required checks on main, so they run on every change, even
+# one that only touches docs: a required check that never starts would block
+# the pull request.
 name: Tests
 
 on:
   pull_request:
-    paths-ignore:
-      - 'README.md'
   push:
-    paths-ignore:
-      - 'README.md'
 
 permissions:
   contents: read
@@ -26,11 +27,24 @@ jobs:
           go-version-file: 'go.mod'
           cache: true
       - run: go mod download
-      - run: go build -v .
-      - name: Run linters
+      - run: go build -v ./...
+      # Go's compiler is the type checker; go vet compiles the tests too and
+      # adds checks the compiler leaves out. Like ty in Python.
+      - name: Type check (go vet)
+        run: go vet ./...
+      - name: Install golangci-lint
         uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
-          version: latest
+          # Pinned, so a new golangci-lint release can't fail main overnight.
+          # Bump it by hand: Dependabot doesn't track this version.
+          version: v2.16.0
+          install-only: true
+      # Like ruff check. The linters are listed in .golangci.yml.
+      - name: Lint (golangci-lint run)
+        run: golangci-lint run
+      # Like ruff format --check: gofmt and goimports, from .golangci.yml.
+      - name: Formatting (golangci-lint fmt --diff)
+        run: golangci-lint fmt --diff
 
   # docs/ is generated: fail when someone forgot to run `make generate`.
   generate:

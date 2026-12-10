@@ -53,6 +53,13 @@ issues:
 formatters:
   enable:
     - gofmt
+    # goimports also sorts imports into groups: standard library,
+    # third-party, then this module (like ruff's isort rules).
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/bruno-gelb/terraform-provider-turso
   exclusions:
     generated: lax
     paths:
