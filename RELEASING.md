@@ -52,8 +52,16 @@ The repository must be public, and there must be at least one release (tag `v0.1
    git push origin v0.1.0
    ```
 
-4. Watch the Release workflow. The GitHub release appears with 20-odd zips, `SHA256SUMS`, `SHA256SUMS.sig` and
-   `manifest.json`; the Terraform Registry shows the version within minutes.
+4. Watch the Release workflow. The GitHub release appears with these files (for `v0.1.0`; the version in the
+   names has no `v`), and the Terraform Registry shows the version within minutes:
+   - 14 zips, `terraform-provider-turso_0.1.0_<os>_<arch>.zip`: darwin amd64/arm64; freebsd, linux and windows
+     386/amd64/arm64; freebsd and linux arm; linux s390x. Each holds the binary
+     `terraform-provider-turso_v0.1.0` (with the `v`), plus README, LICENSE and CHANGELOG;
+   - `terraform-provider-turso_0.1.0_SHA256SUMS`, with a line for every zip and for the manifest;
+   - `terraform-provider-turso_0.1.0_SHA256SUMS.sig`, its detached GPG signature;
+   - `terraform-provider-turso_0.1.0_manifest.json`, a copy of `terraform-registry-manifest.json`.
+
+   These are the names the Terraform Registry requires; a release without the `.sig` or the manifest is rejected.
 
 Never change or replace a published version: users' lock files hold its checksums. Fix forward with a new version.
 
@@ -65,4 +73,9 @@ Never change or replace a published version: users' lock files hold its checksum
 goreleaser release --snapshot --clean --skip=sign
 ```
 
-The files land in `dist/`.
+The files land in `dist/`: the zips and `_SHA256SUMS`, no `.sig` (signing is skipped). The `_manifest.json` is
+listed in `_SHA256SUMS` but isn't in `dist/`: GoReleaser attaches it to the GitHub release straight from the repo
+root, so it only appears on a real release.
+
+GoReleaser needs a git remote to know the repository (`origin` here). The build takes a few GB of Go cache; if
+`/tmp` is a small tmpfs, point `GOCACHE` and `GOTMPDIR` at a folder on disk, or it fails with "disk quota exceeded".
