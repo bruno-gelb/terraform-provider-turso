@@ -17,7 +17,8 @@ talks to Turso's [Platform API](https://docs.turso.tech/api-reference) and manag
 | `ephemeral "turso_group_token"` | the same for one token for every database in a group |
 | `data "turso_database"`, `"turso_group"`, `"turso_locations"` | read what exists |
 
-Documentation for each one: [docs/](docs/index.md), also on the registry once published.
+Documentation for each one: [docs/](docs/index.md), also on the
+[OpenTofu Registry](https://search.opentofu.org/provider/bruno-gelb/turso/latest).
 
 ## Why this provider
 
@@ -50,6 +51,9 @@ The full walk-through, with rotation and importing existing databases:
 
 ## Using it
 
+The provider is in the [OpenTofu Registry](https://search.opentofu.org/provider/bruno-gelb/turso/latest), signed with
+the key `14F128847458CF29`. OpenTofu finds it as `bruno-gelb/turso`:
+
 ```terraform
 terraform {
   required_version = ">= 1.11"
@@ -57,7 +61,7 @@ terraform {
   required_providers {
     turso = {
       source  = "bruno-gelb/turso"
-      version = "~> 0.1"
+      version = "~> 0.2"
     }
   }
 }
@@ -70,6 +74,18 @@ provider "turso" {
 with a Turso platform API token in `TURSO_API_TOKEN`. Scope the token to the organization, or better to one group,
 with the scopes `read`, `db:create`, `db:delete`, `db:configure` and `db:mint-token`, plus `group:mint-token` for
 `turso_group_token` ([Create API token](https://docs.turso.tech/api-reference/tokens/create)).
+
+Terraform looks for a short `bruno-gelb/turso` in its own registry, where the provider isn't listed yet, so give it
+the OpenTofu Registry's full address; `terraform init` installs it from there and checks the signature:
+
+```terraform
+    turso = {
+      source  = "registry.opentofu.org/bruno-gelb/turso"
+      version = "~> 0.2"
+    }
+```
+
+Once it's on the Terraform Registry, switching is the `source` line and `terraform init -upgrade`.
 
 Requirements: Terraform 1.10+ for the ephemeral token, 1.11+ to pass it to a write-only attribute; or OpenTofu 1.11+.
 
