@@ -69,6 +69,10 @@ they pass. Run them locally first with `make check`:
 Go's compiler is the type checker, so there's no separate tool like ty: code with a type error doesn't build. `go vet`
 adds the checks the compiler leaves out, such as a `Printf` format that doesn't match its arguments.
 
+After every push to `main` that passes, a Badges job runs the unit tests once more with coverage and writes the
+README's "unit tests" and "coverage" badges to the `badges` branch (two shields.io files, force-pushed each time).
+Don't base anything on that branch.
+
 The acceptance tests against real Turso (`make testacc`) need an account and don't run on pull requests; a maintainer
 runs them before a release.
 
