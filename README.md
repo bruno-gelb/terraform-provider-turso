@@ -1,5 +1,9 @@
 # Terraform provider for Turso
 
+[![version](https://img.shields.io/github/v/release/bruno-gelb/terraform-provider-turso?label=version)](https://github.com/bruno-gelb/terraform-provider-turso/releases/latest)
+[![license](https://img.shields.io/github/license/bruno-gelb/terraform-provider-turso?color=orange)](LICENSE)
+[![build](https://img.shields.io/github/actions/workflow/status/bruno-gelb/terraform-provider-turso/test.yml?branch=main&label=build)](https://github.com/bruno-gelb/terraform-provider-turso/actions/workflows/test.yml?query=branch%3Amain)
+
 A Terraform and OpenTofu provider for [Turso Cloud](https://turso.tech), the hosted SQLite (libSQL) database. It
 talks to Turso's [Platform API](https://docs.turso.tech/api-reference) and manages:
 
