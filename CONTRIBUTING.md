@@ -17,7 +17,9 @@ The repository follows [trunk-based development](https://trunkbaseddevelopment.c
   that isn't registered in the provider yet.
 - Releases are tags on `main` (`v0.2.0`). A bug in a release is fixed on `main` and released as a new version; a
   published version is never changed.
-- `main` is protected: no force-pushes, no deleting it.
+- `main` is protected: every change reaches it through a pull request whose checks pass, merged with "Squash and
+  merge" so the history stays linear, one commit per pull request. No force-pushes, no deleting `main`. The
+  maintainer can bypass this in an emergency; GitHub logs it.
 
 ## Commit messages
 
