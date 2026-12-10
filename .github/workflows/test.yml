@@ -10,7 +10,11 @@ name: Tests
 
 on:
   pull_request:
+  # Branches other than main are checked through their pull request; a push
+  # trigger there would run every job twice.
   push:
+    branches:
+      - main
 
 permissions:
   contents: read
