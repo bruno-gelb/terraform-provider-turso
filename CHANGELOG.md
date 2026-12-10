@@ -1,3 +1,11 @@
+## Unreleased
+
+FEATURES:
+
+* **New ephemeral resource:** `turso_group_token`: mints one token for every database in a group, never written to
+  the state or the plan, like `turso_database_token`
+  ([#6](https://github.com/bruno-gelb/terraform-provider-turso/issues/6)).
+
 ## 0.1.0 (December 10, 2026)
 
 FEATURES:

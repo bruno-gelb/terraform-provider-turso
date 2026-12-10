@@ -68,6 +68,38 @@ How it fits together:
   tries to mint the token while planning, before the database exists, and fails with a 404.
 - **Read-only access**: `authorization = "read-only"` mints a token that can't write.
 
+## One token for a whole group
+
+If your application connects to several databases of one group, it can use one group token instead of a token per
+database. `ephemeral "turso_group_token"` takes the same attributes, with `group` in place of `database`:
+
+```terraform
+# One token for every database in the group, minted on every run and never
+# written to the state or the plan.
+ephemeral "turso_group_token" "app" {
+  group      = "default"
+  expiration = "30d"
+}
+
+# The token goes straight into AWS Secrets Manager through a write-only
+# attribute (Terraform 1.11+, AWS provider 5.88+; 6.50+ recommended).
+resource "aws_secretsmanager_secret" "turso_token" {
+  name = "app/turso-group-token"
+}
+
+resource "aws_secretsmanager_secret_version" "turso_token" {
+  secret_id        = aws_secretsmanager_secret.turso_token.id
+  secret_string_wo = ephemeral.turso_group_token.app.token
+
+  # Terraform can't see a write-only value, so it writes one only when this
+  # number changes. Bump it to store a fresh token.
+  secret_string_wo_version = 1
+}
+```
+
+The token works for every database in the group. Everything above applies to it too, except that its tokens are
+invalidated per group: `turso group tokens invalidate <group>`.
+
 ## Importing existing databases
 
 Databases made in the dashboard can be imported by name, along with their settings:

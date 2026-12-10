@@ -14,6 +14,7 @@ talks to Turso's [Platform API](https://docs.turso.tech/api-reference) and manag
 | `turso_database` | create, import and delete databases |
 | `turso_database_configuration` | delete protection, blocked reads and writes, size limit |
 | `ephemeral "turso_database_token"` | a database token that never lands in the state |
+| `ephemeral "turso_group_token"` | the same for one token for every database in a group |
 | `data "turso_database"`, `"turso_group"`, `"turso_locations"` | read what exists |
 
 Documentation for each one: [docs/](docs/index.md), also on the registry once published.
@@ -67,8 +68,8 @@ provider "turso" {
 ```
 
 with a Turso platform API token in `TURSO_API_TOKEN`. Scope the token to the organization, or better to one group,
-with the scopes `read`, `db:create`, `db:delete`, `db:configure` and `db:mint-token`
-([Create API token](https://docs.turso.tech/api-reference/tokens/create)).
+with the scopes `read`, `db:create`, `db:delete`, `db:configure` and `db:mint-token`, plus `group:mint-token` for
+`turso_group_token` ([Create API token](https://docs.turso.tech/api-reference/tokens/create)).
 
 Requirements: Terraform 1.10+ for the ephemeral token, 1.11+ to pass it to a write-only attribute; or OpenTofu 1.11+.
 
@@ -92,9 +93,10 @@ The provider is two layers:
 
 - [`internal/turso`](internal/turso) is a plain Go client for the Platform API: one method per API call, no
   Terraform in it. [`client.go`](internal/turso/client.go) sends requests and retries the ones that are safe to
-  retry; [`databases.go`](internal/turso/databases.go) and [`groups.go`](internal/turso/groups.go) are the calls.
+  retry; [`databases.go`](internal/turso/databases.go), [`groups.go`](internal/turso/groups.go) and
+  [`tokens.go`](internal/turso/tokens.go) are the calls.
   It's written by hand rather than generated from Turso's
-  [OpenAPI spec](https://docs.turso.tech/api-reference/openapi.json): the provider needs 8 of its ~50 endpoints,
+  [OpenAPI spec](https://docs.turso.tech/api-reference/openapi.json): the provider needs 11 of its ~50 endpoints,
   and the hand-written version is shorter and easier to read.
 - [`internal/provider`](internal/provider) is the Terraform side, built on HashiCorp's
   [Plugin Framework](https://developer.hashicorp.com/terraform/plugin/framework). Each resource is a type with
