@@ -6,6 +6,14 @@ anything bigger than a small fix, so we can agree on the shape before you write 
 How to build, test and read the code is in [README.md](README.md#development); releases are in
 [RELEASING.md](RELEASING.md).
 
+## Issues
+
+Each issue starts with an **Impact** section (**High**, **Medium** or **Low**, who it affects and how), then
+**Details**; the [issue template](.github/ISSUE_TEMPLATE/issue.md) starts new issues with both. Two labels sort them:
+`impact: high`, `medium` or `low`, matching the Impact section, and `effort: high`, `medium` or `low`, a rough guess:
+a sitting or two for low, a few days for medium, a week or more, or big unknowns, for high. High impact with low
+effort goes first. Don't worry about the labels in an issue you open: a maintainer sets them.
+
 ## Branches: trunk-based development
 
 The repository follows [trunk-based development](https://trunkbaseddevelopment.com/):
