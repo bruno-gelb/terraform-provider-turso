@@ -28,10 +28,11 @@ default ECC** one that `gpg --gen-key` makes now.
 
 The repository must be public, and there must be at least one release (tag `v0.1.0` first, then register).
 
-- **Terraform Registry**: sign in at <https://registry.terraform.io> with GitHub, add the public key in
-  [User Settings → Signing Keys](https://registry.terraform.io/settings/gpg-keys), then
-  [Publish → Provider](https://registry.terraform.io/publish/provider) and pick this repository. The registry adds a
-  webhook that picks up every later release.
+- **Terraform Registry**: publishing goes through [HCP Terraform](https://app.terraform.io) now, and
+  `registry.terraform.io` sends you there. Sign in, create an organization (a Personal one is enough), then in
+  Registry → Public namespaces claim the namespace: Continue with GitHub installs the HCP Terraform GitHub App, give it
+  this repository. In the namespace's Settings add the public key under GPG Keys, then Publish → Provider, pick this
+  repository and a category. Every existing release is imported, and the app picks up every later one.
 - **OpenTofu Registry**: two issues in [opentofu/registry](https://github.com/opentofu/registry), made through the
   web forms (not `gh issue create`: the automation reads the form's fields):
   - [Submit new Provider](https://github.com/opentofu/registry/issues/new?template=provider.yml), for
