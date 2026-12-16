@@ -1,6 +1,8 @@
 # Terraform provider for Turso
 
 [![version](https://img.shields.io/github/v/release/bruno-gelb/terraform-provider-turso?label=version)](https://github.com/bruno-gelb/terraform-provider-turso/releases/latest)
+[![terraform registry](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fregistry.terraform.io%2Fv1%2Fproviders%2Fbruno-gelb%2Fturso&query=%24.versions%5B-1%3A%5D&prefix=v&label=terraform%20registry&logo=terraform&color=7B42BC&cacheSeconds=3600)](https://registry.terraform.io/providers/bruno-gelb/turso/latest)
+[![opentofu registry](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.opentofu.org%2Fregistry%2Fdocs%2Fproviders%2Fbruno-gelb%2Fturso%2Findex.json&query=%24.versions%5B0%5D.id&label=opentofu%20registry&logo=opentofu&color=FFDA18&cacheSeconds=3600)](https://search.opentofu.org/provider/bruno-gelb/turso/latest)
 [![license](https://img.shields.io/github/license/bruno-gelb/terraform-provider-turso?color=orange)](LICENSE)
 [![build](https://img.shields.io/github/actions/workflow/status/bruno-gelb/terraform-provider-turso/test.yml?branch=main&label=build)](https://github.com/bruno-gelb/terraform-provider-turso/actions/workflows/test.yml?query=branch%3Amain)
 [![unit tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbruno-gelb%2Fterraform-provider-turso%2Fbadges%2Ftests.json)](https://github.com/bruno-gelb/terraform-provider-turso/actions/workflows/test.yml?query=branch%3Amain)
