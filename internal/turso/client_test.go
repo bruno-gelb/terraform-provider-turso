@@ -190,6 +190,35 @@ func TestCreateGroupToken(t *testing.T) {
 	}
 }
 
+func TestInvalidateTokens(t *testing.T) {
+	ctx := context.Background()
+	server := tursotest.NewServer(t)
+	c := newClient(t, server)
+	if _, err := c.CreateDatabase(ctx, turso.CreateDatabaseInput{Name: "app", Group: "default"}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := c.InvalidateDatabaseTokens(ctx, "app"); err != nil {
+		t.Fatalf("InvalidateDatabaseTokens: %v", err)
+	}
+	if got := server.TokensInvalidated("app"); got != 1 {
+		t.Errorf("TokensInvalidated = %d, want 1", got)
+	}
+	if err := c.InvalidateDatabaseTokens(ctx, "missing"); !turso.IsNotFound(err) {
+		t.Errorf("invalidate a missing database: got %v, want not found", err)
+	}
+
+	if err := c.InvalidateGroupTokens(ctx, "default"); err != nil {
+		t.Fatalf("InvalidateGroupTokens: %v", err)
+	}
+	if got := server.GroupTokensInvalidated("default"); got != 1 {
+		t.Errorf("GroupTokensInvalidated = %d, want 1", got)
+	}
+	if err := c.InvalidateGroupTokens(ctx, "missing"); !turso.IsNotFound(err) {
+		t.Errorf("invalidate a missing group: got %v, want not found", err)
+	}
+}
+
 func TestGroupsAndLocations(t *testing.T) {
 	ctx := context.Background()
 	server := tursotest.NewServer(t)

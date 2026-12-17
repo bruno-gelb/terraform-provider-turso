@@ -14,6 +14,8 @@ Manages [Turso Cloud](https://turso.tech) databases (hosted SQLite / libSQL) thr
 - `turso_database_token` (ephemeral): a database token that is never written to the state or the plan, made to go
   straight into a write-only attribute such as `secret_string_wo` of `aws_secretsmanager_secret_version`;
 - `turso_group_token` (ephemeral): the same for one token that works for every database in a group;
+- `turso_database_token_rotation` and `turso_group_token_rotation`: invalidate every token of a database or
+  group as a planned change, by bumping `rotation`;
 - data sources for a database, a group and the list of locations.
 
 Groups aren't managed yet: create them in the Turso dashboard or with `turso group create`.

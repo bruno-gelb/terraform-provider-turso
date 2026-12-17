@@ -1,3 +1,11 @@
+## Unreleased
+
+FEATURES:
+
+* **New resources:** `turso_database_token_rotation` and `turso_group_token_rotation`: invalidate every
+  token of a database or group as a planned change, by bumping `rotation`
+  ([#8](https://github.com/bruno-gelb/terraform-provider-turso/issues/8)).
+
 ## 0.2.0 (December 10, 2026)
 
 FEATURES:
