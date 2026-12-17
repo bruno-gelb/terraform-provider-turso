@@ -46,6 +46,27 @@ func (c *Client) CreateGroupToken(ctx context.Context, group string, in TokenInp
 	return c.createToken(ctx, c.orgPath("groups", group, "auth", "tokens"), in)
 }
 
+// InvalidateDatabaseTokens invalidates every token minted so far for one
+// database (`turso db tokens invalidate`). Tokens minted afterwards work;
+// there is no way to revoke just one. A missing database gives an error for
+// which IsNotFound is true.
+func (c *Client) InvalidateDatabaseTokens(ctx context.Context, database string) error {
+	return c.invalidateTokens(ctx, c.orgPath("databases", database, "auth", "rotate"))
+}
+
+// InvalidateGroupTokens invalidates every token minted so far for one group
+// (`turso group tokens invalidate`), for every database in it. A missing
+// group gives an error for which IsNotFound is true.
+func (c *Client) InvalidateGroupTokens(ctx context.Context, group string) error {
+	return c.invalidateTokens(ctx, c.orgPath("groups", group, "auth", "rotate"))
+}
+
+// invalidateTokens sends what both rotate endpoints take: no body, and
+// nothing the provider needs back.
+func (c *Client) invalidateTokens(ctx context.Context, path string) error {
+	return c.do(ctx, http.MethodPost, path, nil, nil, nil)
+}
+
 // createToken sends what both token endpoints share: the options as query
 // parameters, no body, and {"jwt": "..."} back.
 func (c *Client) createToken(ctx context.Context, path string, in TokenInput) (string, error) {

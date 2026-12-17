@@ -41,9 +41,11 @@ type Server struct {
 	databases map[string]*database
 	nextID    int
 	// tokensMinted and groupTokensMinted count the tokens minted, per
-	// database and per group.
-	tokensMinted      map[string]int
-	groupTokensMinted map[string]int
+	// database and per group; the invalidated pair counts rotations.
+	tokensMinted           map[string]int
+	groupTokensMinted      map[string]int
+	tokensInvalidated      map[string]int
+	groupTokensInvalidated map[string]int
 }
 
 type group struct {
@@ -83,10 +85,12 @@ func NewServer(t interface {
 	t.Helper()
 
 	s := &Server{
-		groups:            map[string]group{},
-		databases:         map[string]*database{},
-		tokensMinted:      map[string]int{},
-		groupTokensMinted: map[string]int{},
+		groups:                 map[string]group{},
+		databases:              map[string]*database{},
+		tokensMinted:           map[string]int{},
+		groupTokensMinted:      map[string]int{},
+		tokensInvalidated:      map[string]int{},
+		groupTokensInvalidated: map[string]int{},
 	}
 	s.AddGroup("default", "aws-eu-central-1")
 
@@ -96,6 +100,7 @@ func NewServer(t interface {
 	mux.HandleFunc("GET "+org+"/groups", s.inOrg(s.listGroups))
 	mux.HandleFunc("GET "+org+"/groups/{group}", s.inOrg(s.getGroup))
 	mux.HandleFunc("POST "+org+"/groups/{group}/auth/tokens", s.inOrg(s.createGroupToken))
+	mux.HandleFunc("POST "+org+"/groups/{group}/auth/rotate", s.inOrg(s.rotateGroupTokens))
 	mux.HandleFunc("GET "+org+"/databases", s.inOrg(s.listDatabases))
 	mux.HandleFunc("POST "+org+"/databases", s.inOrg(s.createDatabase))
 	mux.HandleFunc("GET "+org+"/databases/{db}", s.inOrg(s.withDatabase(s.getDatabase)))
@@ -103,6 +108,7 @@ func NewServer(t interface {
 	mux.HandleFunc("GET "+org+"/databases/{db}/configuration", s.inOrg(s.withDatabase(s.getConfiguration)))
 	mux.HandleFunc("PATCH "+org+"/databases/{db}/configuration", s.inOrg(s.withDatabase(s.patchConfiguration)))
 	mux.HandleFunc("POST "+org+"/databases/{db}/auth/tokens", s.inOrg(s.withDatabase(s.createToken)))
+	mux.HandleFunc("POST "+org+"/databases/{db}/auth/rotate", s.inOrg(s.withDatabase(s.rotateTokens)))
 
 	httpServer := httptest.NewServer(s.authenticated(mux))
 	t.Cleanup(httpServer.Close)
@@ -152,6 +158,22 @@ func (s *Server) GroupTokensMinted(name string) int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.groupTokensMinted[name]
+}
+
+// TokensInvalidated returns how many times a database's tokens were
+// invalidated.
+func (s *Server) TokensInvalidated(name string) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.tokensInvalidated[name]
+}
+
+// GroupTokensInvalidated returns how many times a group's tokens were
+// invalidated.
+func (s *Server) GroupTokensInvalidated(name string) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.groupTokensInvalidated[name]
 }
 
 // newID makes a UUID-shaped ID. The caller holds s.mu.
@@ -362,6 +384,23 @@ func (s *Server) createToken(w http.ResponseWriter, r *http.Request, db *databas
 	}
 	s.tokensMinted[db.Name]++
 	writeToken(w, "fake-jwt", db.Name, authorization, expiration, s.tokensMinted[db.Name])
+}
+
+func (s *Server) rotateTokens(w http.ResponseWriter, _ *http.Request, db *database) {
+	s.tokensInvalidated[db.Name]++
+	writeJSON(w, map[string]any{})
+}
+
+func (s *Server) rotateGroupTokens(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	name := r.PathValue("group")
+	if _, ok := s.groups[name]; !ok {
+		writeError(w, http.StatusNotFound, "group not found")
+		return
+	}
+	s.groupTokensInvalidated[name]++
+	writeJSON(w, map[string]any{})
 }
 
 func (s *Server) createGroupToken(w http.ResponseWriter, r *http.Request) {

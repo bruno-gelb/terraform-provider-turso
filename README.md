@@ -17,6 +17,7 @@ talks to Turso's [Platform API](https://docs.turso.tech/api-reference) and manag
 | `turso_database_configuration` | delete protection, blocked reads and writes, size limit |
 | `ephemeral "turso_database_token"` | a database token that never lands in the state |
 | `ephemeral "turso_group_token"` | the same for one token for every database in a group |
+| `turso_database_token_rotation`, `turso_group_token_rotation` | invalidate every token of a database or group, by bumping `rotation` |
 | `data "turso_database"`, `"turso_group"`, `"turso_locations"` | read what exists |
 
 Documentation for each one: [docs/](docs/index.md), also on the

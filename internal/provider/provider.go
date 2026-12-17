@@ -163,6 +163,8 @@ func (p *TursoProvider) Resources(_ context.Context) []func() resource.Resource 
 	return []func() resource.Resource{
 		NewDatabaseResource,
 		NewDatabaseConfigurationResource,
+		NewDatabaseTokenRotationResource,
+		NewGroupTokenRotationResource,
 	}
 }
 
